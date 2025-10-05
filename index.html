@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced E-commerce Data Analysis Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link rel="stylesheet" href="styles.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-blue': '#1e40af',
+                        'accent-orange': '#f97316',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-chart-box-and-violin-plot@4.0.0/build/Chart.BoxPlot.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.0/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script> 
+</head>
+<body class="p-4 lg:p-6">
+
+    <div id="app" class="max-w-8xl mx-auto flex flex-col h-full">
+        <header class="text-center mb-6 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-extrabold text-primary-color">Advanced E-commerce Data Analysis Dashboard</h1>
+                <p class="text-gray-500 text-sm mt-1">Upload CSV, XLSX, or JSON for automated analysis and visualization.</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <button onclick="toggleChat()"
+                        class="p-2 rounded-full bg-purple-200 dark:bg-purple-700 text-purple-800 dark:text-purple-200 shadow-md transition duration-300">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+                </button>
+                <button onclick="toggleDarkMode()"
+                        class="p-2 rounded-full bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 shadow-md transition duration-300">
+                    <svg id="themeIcon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 flex-grow main-container">
+
+            <div class="lg:col-span-1 space-y-4 scrollable-panel pr-2">
+                
+                <div class="card p-5 rounded-xl">
+                    <h2 class="text-xl font-semibold text-primary-color mb-4">1. Data Input & Cleaning</h2>
+                    <input type="file" id="fileInput" accept=".csv, .xlsx, .json"
+                            class="w-full mb-3 p-2 border border-gray-300 rounded-lg text-gray-600 dark:text-gray-300 transition duration-150 ease-in-out">
+
+                    <label class="block text-sm font-medium mt-3 mb-1">Missing Values Action:</label>
+                    <select id="missingValueAction" class="w-full p-2 border border-gray-300 rounded-lg mb-3">
+                        <option value="drop">Drop rows with missing values</option>
+                        <option value="mean">Fill numerical with Mean</option>
+                        <option value="median">Fill numerical with Median</option>
+                        <option value="mode">Fill categorical with Mode</option>
+                    </select>
+                    
+                    <label class="block text-sm font-medium mb-1">Outlier Handling (Numeric):</label>
+                    <select id="outlierAction" class="w-full p-2 border border-gray-300 rounded-lg mb-4">
+                        <option value="none">None (Keep Outliers)</option>
+                        <option value="cap">Cap (Set to IQR boundaries)</option>
+                        <option value="remove">Remove (Delete rows)</option>
+                    </select>
+                    
+
+                    <button onclick="handleFileUpload()"
+                            class="w-full px-6 py-2 bg-accent-orange text-white font-medium rounded-lg hover:bg-orange-700 transition duration-300 shadow-md hover:shadow-lg">
+                        Process & Analyze Data
+                    </button>
+                    <p id="fileError" class="text-red-500 mt-2 hidden text-sm"></p>
+                    <p id="loadingIndicator" class="text-primary-color mt-2 hidden animate-pulse text-sm">Loading and processing data...</p>
+                </div>
+                
+                <div class="card p-5 rounded-xl" id="customColumnSection" style="display: none;">
+                    <h2 class="text-xl font-semibold text-primary-color mb-4">2. Custom Columns & Filters</h2>
+                    <h3 class="font-medium text-sm mb-2">Create Derived Metric (e.g., Profit = Sales - Cost)</h3>
+                    <input type="text" id="newColName" placeholder="New Column Name (e.g., Profit)" class="w-full p-2 border border-gray-300 rounded-lg mb-2 text-sm">
+                    <input type="text" id="newColFormula" placeholder="Formula (e.g., Col A - Col B)" class="w-full p-2 border border-gray-300 rounded-lg mb-2 text-sm">
+                    <button onclick="createDerivedMetric()"
+                            class="w-full px-4 py-1.5 bg-blue-500 text-white font-medium rounded-lg hover:bg-blue-600 transition duration-300 shadow-sm text-sm">
+                        Create Column
+                    </button>
+
+                    <hr class="my-4">
+
+                    <h3 class="font-medium text-sm mb-2">Dynamic Filters</h3>
+                    <label class="block text-xs font-medium mb-1">Category/String Filter:</label>
+                    <select id="filterColumn" onchange="populateFilterValues()" class="w-full p-2 border border-gray-300 rounded-lg mb-2 text-sm"></select>
+                    <select id="filterValue" onchange="applyFilters()" class="w-full p-2 border border-gray-300 rounded-lg mb-3 text-sm"></select>
+                    
+                    <div id="dateFilterSection" style="display: none;">
+                        <label class="block text-xs font-medium mb-1">Date Range Filter:</label>
+                        <input type="date" id="startDate" onchange="applyFilters()" class="w-1/2 p-2 border border-gray-300 rounded-lg text-sm">
+                        <input type="date" id="endDate" onchange="applyFilters()" class="w-1/2 p-2 border border-gray-300 rounded-lg text-sm">
+                    </div>
+
+                    <hr class="my-4">
+
+                    <h3 class="font-medium text-sm mb-2">Data Export</h3>
+                    <button onclick="exportDataToCSV()"
+                            class="w-full px-4 py-1.5 bg-teal-500 text-white font-medium rounded-lg hover:bg-teal-600 transition duration-300 shadow-sm text-sm">
+                        Download Clean Data (CSV)
+                    </button>
+                </div>
+
+                <div id="chartControls" class="card p-5 rounded-xl hidden">
+                    <h2 class="text-xl font-semibold text-primary-color mb-4">3. Custom Visualization</h2>
+                    
+                    <label class="block text-sm font-medium mb-1">Chart Type:</label>
+                    <select id="chartTypeSelect" onchange="handleVisualizationChange()"
+                            class="w-full p-2 border border-gray-300 rounded-lg mb-3 text-sm">
+                        <option value="auto">Auto Suggestion (Smart)</option>
+                        <option value="bar">Bar Chart</option>
+                        <option value="line">Line Chart (Trends)</option>
+                        <option value="pie">Pie Chart (Distribution)</option>
+                        <option value="scatter">Scatter Plot (Relationship)</option>
+                        <option value="histogram">Histogram (Frequency)</option>
+                        <option value="boxplot">Box Plot (Outliers)</option>
+                    </select>
+
+                    <div id="calculationSelectContainer">
+                        <label class="block text-sm font-medium mb-1">Calculation:</label>
+                        <select id="calculationSelect" onchange="renderChart()"
+                                class="w-full p-2 border border-gray-300 rounded-lg mb-3 text-sm">
+                            <option value="sum">Sum (Pivot)</option>
+                            <option value="count">Count (Pivot)</option>
+                            <option value="mean">Mean (Pivot)</option>
+                        </select>
+                    </div>
+
+                    <label class="block text-sm font-medium mb-1">Dimension (Group By / X-Axis):</label>
+                    <select id="dimensionSelect" onchange="renderChart()"
+                            class="w-full p-2 border border-gray-300 rounded-lg mb-3 text-sm"></select>
+
+                    <div id="metricSelectContainer">
+                        <label id="metricLabel" class="block text-sm font-medium mb-1">Metric (Value / Y-Axis):</label>
+                        <select id="metricSelect" onchange="renderChart()"
+                                class="w-full p-2 border border-gray-300 rounded-lg text-sm"></select>
+                    </div>
+                    
+                    <div class="mt-4 space-y-3">
+                        <button onclick="downloadChart()"
+                                class="w-full px-4 py-2 bg-green-600 text-white font-medium rounded-lg hover:bg-green-700 transition duration-300 shadow-md text-sm">
+                            Download Chart (PNG)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-3 space-y-6 scrollable-panel pl-2">
+
+                <div id="tabNavigation" class="bg-white dark:bg-gray-700 p-3 rounded-xl card border border-gray-100 dark:border-gray-600 sticky top-0 z-10 hidden">
+                    <div class="flex flex-wrap justify-start gap-4 text-sm font-medium text-gray-600 dark:text-gray-300">
+                        <button class="tab-button px-3 py-2 transition duration-150 active" onclick="switchPage('overview')">1. Overview</button>
+                        <button class="tab-button px-3 py-2 transition duration-150" onclick="switchPage('categories')">2. Categories</button>
+                        <button class="tab-button px-3 py-2 transition duration-150" onclick="switchPage('distribution')">3. Distribution</button>
+                        <button class="tab-button px-3 py-2 transition duration-150" onclick="switchPage('relationships')">4. Relationships</button>
+                        <button class="tab-button px-3 py-2 transition duration-150" onclick="switchPage('ai-report')">5. AI Report</button>
+                        <button class="tab-button px-3 py-2 transition duration-150" onclick="switchPage('custom')">6. Custom Chart</button>
+                    </div>
+                </div>
+                
+                
+
+
+                <div id="page-overview" class="page-content space-y-6">
+                    <div id="kpiSection" class="grid grid-cols-2 md:grid-cols-4 gap-4 hidden">
+                        <div class="card p-4 rounded-xl border-l-4 border-green-500">
+                            <p class="text-sm font-medium text-gray-500">Total Rows (Clean)</p>
+                            <p id="kpiTotalRows" class="text-2xl font-bold mt-1">0</p>
+                        </div>
+                        <div class="card p-4 rounded-xl border-l-4 border-purple-500">
+                            <p class="text-sm font-medium text-gray-500">Total Columns</p>
+                            <p id="kpiTotalCols" class="text-2xl font-bold mt-1">0</p>
+                        </div>
+                        <div class="card p-4 rounded-xl border-l-4 border-red-500">
+                            <p class="text-sm font-medium text-gray-500">Duplicates Removed</p>
+                            <p id="kpiDuplicates" class="text-2xl font-bold mt-1">0</p>
+                        </div>
+                        <div class="card p-4 rounded-xl border-l-4 border-yellow-500">
+                            <p class="text-sm font-medium text-gray-500">Missing Values Fixed</p>
+                            <p id="kpiMissingFixed" class="text-2xl font-bold mt-1">0</p>
+                        </div>
+                    </div>
+                    
+                    <div id="summarySection" class="card p-6 rounded-xl hidden">
+                        <h2 class="text-xl font-semibold text-primary-color mb-4">Data Summary & Descriptive Statistics</h2>
+                        <div class="data-table-container">
+                            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-600">
+                                <thead>
+                                    <tr id="summaryHeader" class="sticky top-0 bg-gray-50 dark:bg-gray-800"></tr>
+                                </thead>
+                                <tbody id="summaryBody" class="divide-y divide-gray-200 dark:divide-gray-600 text-sm"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="page-categories" class="page-content space-y-6 hidden">
+                    <h2 class="text-2xl font-bold text-primary-color mb-4">Category and Contribution Analysis</h2>
+
+                    <div class="card p-6 rounded-xl">
+                        <h3 class="text-lg font-semibold mb-3">Sales / Revenue by Top Category</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-category-bar"></canvas>
+                        </div>
+                        <div id="summary-category-bar" class="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-sm"></div>
+                    </div>
+
+                    <div class="card p-6 rounded-xl">
+                        <h3 class="text-lg font-semibold mb-3">Pareto Analysis (80/20 Rule)</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-pareto"></canvas>
+                        </div>
+                        <div id="summary-pareto" class="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-sm"></div>
+                    </div>
+
+                    <div class="card p-6 rounded-xl">
+                        <h3 class="text-lg font-semibold mb-3">Product Distribution (Record Count)</h3>
+                        <div class="chart-container" style="height: 500px;">
+                            <canvas id="chart-category-pie"></canvas>
+                        </div>
+                        <div id="summary-category-pie" class="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-sm"></div>
+                    </div>
+                </div>
+
+                <div id="page-distribution" class="page-content space-y-6 hidden">
+                    <h2 class="text-2xl font-bold text-primary-color mb-4">Frequency and Outlier Detection</h2>
+                    
+                    <div class="card p-6 rounded-xl">
+                        <h3 class="text-lg font-semibold mb-3">Price Distribution (Histogram)</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-price-hist"></canvas>
+                        </div>
+                        <div id="summary-price-hist" class="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-sm"></div>
+                    </div>
+
+                    <div class="card p-6 rounded-xl">
+                        <h3 class="text-lg font-semibold mb-3">Price Outliers (Box Plot)</h3>
+                        <div class="chart-container" style="height: 500px;">
+                            <canvas id="chart-price-box"></canvas>
+                        </div>
+                        <div id="summary-price-box" class="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-sm"></div>
+                    </div>
+                </div>
+
+                <div id="page-relationships" class="page-content space-y-6 hidden">
+                    <h2 class="text-2xl font-bold text-primary-color mb-4">Relationship and Trend Analysis</h2>
+
+                    <div class="card p-6 rounded-xl">
+                        <h3 class="text-lg font-semibold mb-3">Sales Trend with Moving Average (Time Series)</h3>
+                        <div class="flex items-center gap-4 mb-3">
+                            <label for="forecast-periods" class="text-sm">Forecast Periods:</label>
+                            <input type="number" id="forecast-periods" value="5" class="p-1 border rounded w-20">
+                            <button onclick="forecastSales()" class="px-3 py-1 bg-blue-500 text-white rounded text-sm">Forecast</button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="chart-sales-trend"></canvas>
+                        </div>
+                        <div id="summary-sales-trend" class="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-sm"></div>
+                    </div>
+                    
+                    <div class="card p-6 rounded-xl">
+                        <h3 class="text-lg font-semibold mb-3">Quantity vs Price Scatter Plot (with Regression Line)</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-quantity-price"></canvas>
+                        </div>
+                        <div id="summary-quantity-price" class="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-sm"></div>
+                    </div>
+
+                    <div id="heatmapSection" class="card p-6 rounded-xl">
+                        <h2 class="text-xl font-semibold text-primary-color mb-4">Correlation Heatmap (Numerical Data)</h2>
+                        <button onclick="renderHeatmap()"
+                                class="px-4 py-2 bg-red-600 text-white font-medium rounded-lg hover:bg-red-700 transition duration-300 shadow-md mb-4 text-sm">
+                            Generate Correlation Heatmap
+                        </button>
+                        <div class="data-table-container">
+                            <table id="correlationTable" class="min-w-full divide-y divide-gray-200 dark:divide-gray-600 text-center"></table>
+                        </div>
+                        <div id="summary-heatmap" class="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-sm"></div>
+                    </div>
+                </div>
+
+                <div id="page-ai-report" class="page-content space-y-6 hidden">
+                    <h2 class="text-2xl font-bold text-primary-color mb-4">Automated AI Insights Report</h2>
+                    <div class="card p-6 rounded-xl">
+                        <button onclick="generateInsights()"
+                                class="w-full px-6 py-3 bg-purple-600 text-white font-medium rounded-lg hover:bg-purple-700 transition duration-300 shadow-xl mb-4">
+                            Generate Comprehensive AI Insights
+                        </button>
+                        <div id="insightsOutput" class="space-y-3 text-sm text-gray-700 dark:text-gray-300">
+                            <p>Click the button above to generate automated statistical summaries and key findings from your processed data.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="page-custom" class="page-content space-y-6 hidden">
+                    <h2 class="text-2xl font-bold text-primary-color mb-4">Custom Visualization Sandbox</h2>
+                    <div id="customChartDisplay" class="card p-6 rounded-xl">
+                        <p class="text-gray-500 dark:text-gray-400 mb-4">Use the controls on the left panel (Section 3) to configure your custom chart. The result will appear here.</p>
+                        <div class="chart-container">
+                            <canvas id="myChart"></canvas>
+                        </div>
+                        <div id="summary-custom" class="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg text-sm"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="messageBox" class="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center hidden z-50">
+            <div class="bg-white dark:bg-gray-800 p-6 rounded-xl shadow-2xl max-w-sm w-full">
+                <h3 id="messageTitle" class="text-lg font-bold text-primary-color mb-3">Alert</h3>
+                <p id="messageText" class="text-gray-700 dark:text-gray-300 mb-4"></p>
+                <button onclick="document.getElementById('messageBox').classList.add('hidden')"
+                        class="w-full px-4 py-2 bg-red-500 text-white font-medium rounded-lg hover:bg-red-600 transition duration-300">
+                    Close
+                </button>
+            </div>
+        </div>
+
+        <div id="chat-container" class="fixed bottom-5 right-5 w-96 bg-white dark:bg-gray-800 rounded-xl shadow-2xl hidden z-50 flex flex-col">
+            <header class="bg-primary-blue text-white p-4 rounded-t-xl flex justify-between items-center">
+                <h3 class="font-bold">AI Chat Assistant</h3>
+                <button onclick="toggleChat()" class="text-white">&times;</button>
+            </header>
+            <div id="chat-box" class="flex-grow p-4 overflow-y-auto" style="max-height: 400px;">
+                </div>
+            <footer class="p-4 border-t dark:border-gray-600">
+                <div class="flex">
+                    <input type="text" id="chat-input" class="flex-grow p-2 border rounded-l-lg dark:bg-gray-700 dark:border-gray-500" placeholder="Ask about the data...">
+                    <button onclick="sendChatMessage()" class="bg-accent-orange text-white px-4 rounded-r-lg">Send</button>
+                </div>
+            </footer>
+        </div>
+
+    </div>
+
+    <script src="main_app.js"></script>
+</body>
+</html>

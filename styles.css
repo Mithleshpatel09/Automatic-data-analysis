@@ -1,0 +1,117 @@
+/* Custom Variables */
+:root {
+    --primary-blue: #1e40af;
+    --accent-orange: #f97316;
+    --background-light: #f9fafb;
+    --background-dark: #1f2937;
+    --card-light: #ffffff;
+    --card-dark: #374151;
+    --text-light: #1f2937;
+    --text-dark: #f3f4f6;
+}
+
+/* Default Light Mode Styles */
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--background-light);
+    color: var(--text-light);
+    transition: background-color 0.3s, color 0.3s;
+    height: 100vh; /* Full viewport height */
+    overflow: hidden; /* Prevent browser scroll */
+}
+.card {
+    background-color: var(--card-light);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+    transition: background-color 0.3s, box-shadow 0.3s;
+    border: 1px solid #e5e7eb;
+}
+.text-primary-color { color: var(--primary-blue); }
+.text-accent-color { color: var(--accent-orange); }
+
+/* Dark Mode Styles */
+body.dark {
+    background-color: var(--background-dark);
+    color: var(--text-dark);
+}
+body.dark .card {
+    background-color: var(--card-dark);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
+    border-color: #4b5563;
+}
+body.dark .text-primary-color { color: #93c5fd; }
+body.dark .text-accent-color { color: #fcd34d; }
+body.dark input, body.dark select, body.dark textarea {
+    background-color: #111827;
+    border-color: #4b5563;
+    color: var(--text-dark);
+}
+
+/* Responsive Dual Scroll Logic (Desktop/Large Screens) */
+.main-container {
+    height: calc(100vh - 4rem); /* Deduct padding/header height */
+}
+
+.scrollable-panel {
+    overflow-y: auto;
+    height: 100%;
+}
+
+/* Mobile View: Back to Single Scroll */
+@media (max-width: 1023px) {
+    body {
+        height: auto;
+        overflow: auto;
+    }
+    .main-container {
+        height: auto;
+    }
+    .scrollable-panel {
+        overflow-y: visible;
+        height: auto;
+    }
+}
+
+.chart-container {
+    max-width: 100%;
+    height: 700px; /* Ensures space for large charts/labels */
+}
+.data-table-container {
+    max-height: 400px;
+    overflow-y: auto;
+}
+/* Style for Heatmap table */
+#correlationTable th, #correlationTable td {
+    font-size: 0.75rem;
+    padding: 0.5rem;
+    transition: background-color 0.3s ease;
+}
+.tab-button.active {
+    border-bottom: 3px solid var(--primary-blue);
+    font-weight: 700;
+}
+body.dark .tab-button.active {
+    border-bottom: 3px solid #93c5fd;
+}
+
+/* NEW: AI Chat Styles */
+.chat-message {
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    max-width: 80%;
+}
+.user-message {
+    background-color: var(--primary-blue);
+    color: white;
+    align-self: flex-end;
+    margin-left: auto;
+}
+.ai-message {
+    background-color: #e5e7eb;
+    color: var(--text-light);
+    align-self: flex-start;
+}
+body.dark .ai-message {
+    background-color: var(--card-dark);
+    color: var(--text-dark);
+}
